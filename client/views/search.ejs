@@ -1,0 +1,120 @@
+<%- include('partials/header', { userEmail, userName }) %>
+
+<h2>Search Movies</h2>
+
+<form method="GET" action="/search" class="mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto">
+      <input 
+        type="text" 
+        name="title" 
+        class="form-control" 
+        placeholder="Movie title"
+        value="<%= searchQuery %>"
+      />
+    </div>
+    <div class="col-auto">
+      <select name="perPage" class="form-select">
+        <option value="10" <%= perPage == 10 ? 'selected' : '' %>>10</option>
+        <option value="20" <%= perPage == 20 ? 'selected' : '' %>>20</option>
+        <option value="30" <%= perPage == 30 ? 'selected' : '' %>>30</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+  </div>
+</form>
+
+<div class="row">
+  <% if (searchResults && searchResults.length > 0) { %>
+    <% searchResults.forEach(movie => { %>
+      <div class="col-md-3">
+        <!-- Use a "card-fixed-height" class so all cards match in height -->
+        <div class="card mb-4 card-fixed-height">
+          <% if (movie.Poster && movie.Poster !== "N/A") { %>
+            <img 
+              src="<%= movie.Poster %>" 
+              class="card-img-top" 
+              alt="Poster"
+            />
+          <% } else { %>
+            <img 
+              src="https://via.placeholder.com/300x450.png?text=No+Image" 
+              class="card-img-top"
+              alt="No poster"
+            />
+          <% } %>
+
+          <div class="card-body d-flex flex-column justify-content-between">
+            <div>
+              <h5 class="card-title"><%= movie.Title %></h5>
+              <p class="card-text">Year: <%= movie.Year %></p>
+            </div>
+            <div>
+              <!-- We pass the original search query (searchQuery), page, perPage so user can come back. -->
+              <a 
+                href="/movie/<%= movie.imdbID %>?q=<%= encodeURIComponent(searchQuery) %>&page=<%= page %>&perPage=<%= perPage %>"
+                class="btn btn-sm btn-primary"
+              >
+                Details
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% }) %>
+  <% } else if (searchQuery) { %>
+    <!-- If user typed a query but results is empty -->
+    <p>No results found.</p>
+  <% } else { %>
+    <!-- No search yet -->
+    <p>Type a movie title to search.</p>
+  <% } %>
+</div>
+
+<!-- Pagination for the "outer" pages -->
+<% if (searchQuery && totalPages > 1) { 
+     let maxPagesToShow = 10; // Only show up to 10 page links
+     let currentPage = parseInt(page);
+     if (isNaN(currentPage)) { currentPage = 1; }
+
+     let startPage = Math.max(1, currentPage - 4);
+     let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+%>
+  <nav aria-label="Search pagination">
+    <ul class="pagination">
+      <!-- Prev -->
+      <% if (currentPage > 1) { %>
+        <li class="page-item">
+          <a class="page-link"
+             href="/search?title=<%= encodeURIComponent(searchQuery) %>&page=<%= currentPage - 1 %>&perPage=<%= perPage %>">
+            Previous
+          </a>
+        </li>
+      <% } %>
+
+      <!-- Page numbers -->
+      <% for (let i = startPage; i <= endPage; i++) { %>
+        <li class="page-item <%= i === currentPage ? 'active' : '' %>">
+          <a class="page-link"
+             href="/search?title=<%= encodeURIComponent(searchQuery) %>&page=<%= i %>&perPage=<%= perPage %>">
+            <%= i %>
+          </a>
+        </li>
+      <% } %>
+
+      <!-- Next -->
+      <% if (currentPage < totalPages) { %>
+        <li class="page-item">
+          <a class="page-link"
+             href="/search?title=<%= encodeURIComponent(searchQuery) %>&page=<%= currentPage + 1 %>&perPage=<%= perPage %>">
+            Next
+          </a>
+        </li>
+      <% } %>
+    </ul>
+  </nav>
+<% } %>
+
+<%- include('partials/footer') %>

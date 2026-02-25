@@ -1,0 +1,20 @@
+<%- include('partials/header', { userEmail: null, userName: null }) %>
+
+<h2>Login</h2>
+<% if (error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<form action="/login" method="POST">
+  <div class="mb-3">
+    <label>Email</label>
+    <input type="text" name="email" class="form-control" required>
+  </div>
+  <div class="mb-3">
+    <label>Password</label>
+    <input type="password" name="password" class="form-control" required>
+  </div>
+  <button class="btn btn-success" type="submit">Login</button>
+</form>
+
+<%- include('partials/footer') %>

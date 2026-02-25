@@ -1,0 +1,26 @@
+body {
+    background-color: #6fbbb7;
+  }
+/* Ensure all cards in the search or favorites page have a consistent size */
+.card-fixed-height {
+    height: 500px;                  
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  
+  /* Control image height so it’s uniform across cards */
+  .card-fixed-height .card-img-top {
+    height: 300px;                  
+    object-fit: cover;              /* Crop image to fill area */
+    width: 100%;
+  }
+  
+  /* Make the card-body fill remaining space & push the button to the bottom */
+  .card-fixed-height .card-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* Title/Year at top, button at bottom */
+  }
+  

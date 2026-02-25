@@ -1,0 +1,384 @@
+<%- include('partials/header', { userEmail, userName, isAdmin }) %>
+
+<% if (movieDetails) { %>
+  <div class="row">
+    <div class="col-md-4">
+      <% if (movieDetails.Poster && movieDetails.Poster !== 'N/A') { %>
+        <img src="<%= movieDetails.Poster %>" class="img-fluid" alt="Poster" />
+      <% } else { %>
+        <img src="https://via.placeholder.com/300x450.png?text=No+Image" class="img-fluid" alt="No poster" />
+      <% } %>
+    </div>
+    <div class="col-md-8">
+      <h2><%= movieDetails.Title %></h2>
+      <p><strong>Released:</strong> <%= movieDetails.Released %></p>
+      <p><strong>Genre:</strong> <%= movieDetails.Genre %></p>
+      <p><strong>Director:</strong> <%= movieDetails.Director %></p>
+      <p><strong>Actors:</strong> <%= movieDetails.Actors %></p>
+      <p><strong>Plot:</strong> <%= movieDetails.Plot %></p>
+      <p><strong>IMDB Rating:</strong> <%= movieDetails.imdbRating %></p>
+
+      <a href="https://www.imdb.com/title/<%= movieDetails.imdbID %>" target="_blank" class="btn btn-info">
+        View on IMDB
+      </a>
+
+      <% if (isFavorite) { %>
+        <form action="/favorites/remove" method="POST" class="d-inline">
+          <input type="hidden" name="imdbID" value="<%= movieDetails.imdbID %>">
+          <button type="submit" class="btn btn-danger">Remove from Favorites</button>
+        </form>
+      <% } else { %>
+        <form action="/favorites/add" method="POST" class="d-inline">
+          <input type="hidden" name="imdbID" value="<%= movieDetails.imdbID %>">
+          <button type="submit" class="btn btn-primary">Add to Favorites</button>
+        </form>
+      <% } %>
+
+      <!-- "Back to Search" -->
+      <%
+        const backQuery = q ? `title=${encodeURIComponent(q)}` : '';
+      %>
+      <a href="/search?<%= backQuery %>&page=<%= page %>&perPage=<%= perPage %>" class="btn btn-secondary">
+        Back to Search
+      </a>
+    </div>
+  </div>
+    <!-- YOUTUBE TRAILER EMBED -->
+    <% if (trailerVideoId) { %>
+      <h4>Trailer</h4>
+      <div class="ratio ratio-16x9 mb-3">
+        <iframe 
+          src="https://www.youtube.com/embed/<%= trailerVideoId %>"
+          allowfullscreen
+        ></iframe>
+      </div>
+    <% } else { %>
+      <p><em>No trailer found.</em></p>
+    <% } %>
+  <hr/>
+
+  <!-- LINK MANAGEMENT -->
+  <!-- Only show link management if user isFavorite on this movie -->
+  <% if (isFavorite) { %>
+    <h3>Your Links</h3>
+    <% if (userLinks && userLinks.length > 0) { %>
+      <ul class="list-group mb-3">
+        <% userLinks.forEach(link => {
+           const linkAllReviews = linkReviewMap[link.id] || [];
+           const myReview = userReviewMap[link.id] || null;
+        %>
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between align-items-center">
+              <div>
+                <strong><%= link.linkName %></strong>
+                <% if (link.isPublic) { %>
+                  <span class="badge bg-success ms-1">Public</span>
+                <% } else { %>
+                  <span class="badge bg-secondary ms-1">Private</span>
+                <% } %>
+                <br/>
+                <small><%= link.url %></small><br/>
+                <!-- Show the average rating from link.avgRating -->
+                <small>Avg Rating: <%= link.avgRating ? link.avgRating.toFixed(1) : 0 %></small>,
+                <small>Clicks: <%= link.clicks %></small>
+                <p class="mb-1"><%= link.description %></p>
+              </div>
+              <div>
+                <!-- Open link (increments click) -->
+                <a href="/movie/<%= movieDetails.imdbID %>/link/<%= link.id %>/click" class="btn btn-sm btn-outline-info mb-1">
+                  Open Link
+                </a>
+
+                <!-- If I'm link owner or admin => "Edit Link" + "Delete" -->
+                <% if (userEmail && (userEmail === link.userEmail || isAdmin)) { %>
+                  <button 
+                    class="btn btn-sm btn-warning mb-1"
+                    data-bs-toggle="collapse" 
+                    data-bs-target="#editLink<%= link.id %>"
+                  >
+                    Edit Link
+                  </button>
+
+                  <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/delete" method="POST" class="d-inline">
+                    <button class="btn btn-sm btn-danger" onclick="return confirm('Delete link?')">
+                      Delete
+                    </button>
+                  </form>
+                <% } else { %>
+                  <!-- Otherwise, no edit or delete for me. -->
+                <% } %>
+              </div>
+            </div>
+
+            <!-- Collapsible "Edit Link" form -->
+            <% if (userEmail && (userEmail === link.userEmail || isAdmin)) { %>
+              <div class="collapse mt-2" id="editLink<%= link.id %>">
+                <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/update" method="POST">
+                  <div class="row g-2">
+                    <div class="col-md-4">
+                      <label>Name</label>
+                      <input type="text" name="linkName" class="form-control" value="<%= link.linkName %>">
+                    </div>
+                    <div class="col-md-4">
+                      <label>URL</label>
+                      <input type="text" name="url" class="form-control" value="<%= link.url %>">
+                    </div>
+                    <div class="col-md-4">
+                      <label>Is Public?</label>
+                      <select name="isPublic" class="form-select">
+                        <option value="0" <%= link.isPublic ? '' : 'selected' %>>No</option>
+                        <option value="1" <%= link.isPublic ? 'selected' : '' %>>Yes</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="col-12 mt-2">
+                    <label>Description</label>
+                    <textarea name="description" class="form-control"><%= link.description %></textarea>
+                  </div>
+                  <button class="btn btn-sm btn-success mt-2">Save</button>
+                </form>
+              </div>
+            <% } %>
+
+            <hr/>
+            <!-- Show all reviews for this link -->
+            <strong>All Reviews:</strong>
+            <% if (linkAllReviews.length === 0) { %>
+              <p class="mb-1">No one has rated this link yet.</p>
+            <% } else { %>
+              <ul>
+                <% linkAllReviews.forEach(r => { %>
+                  <li>
+                    <%= r.userEmail %>: rating=<%= r.rating %>, review="<%= r.review %>"
+                  </li>
+                <% }) %>
+              </ul>
+            <% } %>
+
+            <!-- If user logged in => show "Rate/Unrate" form -->
+            <% if (userEmail) { %>
+              <div class="border p-2 mt-2">
+                <h6>Your Rating/Review</h6>
+                <% if (myReview) { %>
+                  <p>Rating: <%= myReview.rating %></p>
+                  <p>Review: <%= myReview.review %></p>
+                  <!-- Unrate button -->
+                  <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/unrate" method="POST" class="d-inline">
+                    <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove your rating?')">
+                      Remove Rating
+                    </button>
+                  </form>
+                <% } else { %>
+                  <p>You have not rated this link yet.</p>
+                <% } %>
+                <!-- Form to update rating or review -->
+                <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/rate" method="POST">
+                  <div class="row g-2">
+                    <div class="col-auto">
+                      <label>Rating</label>
+                      <input 
+                        type="number" 
+                        step="0.1"
+                        name="rating"
+                        class="form-control"
+                        value="<%= myReview ? myReview.rating : '' %>"
+                      />
+                    </div>
+                    <div class="col-auto">
+                      <label>Review</label>
+                      <input 
+                        type="text"
+                        name="review"
+                        class="form-control"
+                        value="<%= myReview ? myReview.review : '' %>"
+                      />
+                    </div>
+                  </div>
+                  <button class="btn btn-sm btn-primary mt-2">Save Rating</button>
+                </form>
+              </div>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    <% } else { %>
+      <p>You have no links for this movie.</p>
+    <% } %>
+
+    <!-- Add a new link form -->
+    <h4>Add a New Link</h4>
+    <form action="/movie/<%= movieDetails.imdbID %>/links" method="POST" class="mb-4">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label>Link Name</label>
+          <input type="text" name="linkName" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+          <label>URL</label>
+          <input type="text" name="url" class="form-control" required />
+        </div>
+        <div class="col-md-2">
+          <label>Public?</label>
+          <input type="checkbox" name="isPublic" />
+        </div>
+      </div>
+      <div class="col-12 mt-2">
+        <label>Description</label>
+        <textarea name="description" class="form-control"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary mt-2">Add Link</button>
+    </form>
+  <% } else { %>
+    <p>To manage links, you must add this movie to your favorites first.</p>
+  <% } %>
+
+  <hr/>
+
+  <!-- Show public links from other users similarly -->
+  <h3>Public Links from Others</h3>
+  <% if (publicLinks && publicLinks.length > 0) { %>
+    <ul class="list-group">
+      <% publicLinks.forEach(link => {
+         const linkAllReviews = linkReviewMap[link.id] || [];
+         const myReview = userReviewMap[link.id] || null;
+         const canFullEdit = (userEmail === link.userEmail || isAdmin);
+      %>
+        <li class="list-group-item">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <strong><%= link.linkName %></strong><br/>
+              <small><%= link.url %></small><br/>
+              <small>Avg Rating: <%= link.avgRating ? link.avgRating.toFixed(1) : 0 %>, Clicks: <%= link.clicks %></small>
+              <p class="mb-1"><%= link.description %></p>
+            </div>
+            <div>
+              <a 
+                href="/movie/<%= movieDetails.imdbID %>/link/<%= link.id %>/click"
+                class="btn btn-sm btn-outline-info"
+              >
+                Open Link
+              </a>
+              <% if (canFullEdit) { %>
+                <button 
+                  class="btn btn-sm btn-warning ms-2"
+                  data-bs-toggle="collapse"
+                  data-bs-target="#editLink<%= link.id %>"
+                >
+                  Edit Link
+                </button>
+
+                <form 
+                  action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/delete"
+                  method="POST"
+                  class="d-inline"
+                >
+                  <button 
+                    class="btn btn-sm btn-danger ms-1"
+                    onclick="return confirm('Delete link?')"
+                  >
+                    Delete
+                  </button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+
+          <!-- Edit Link form if owner or admin -->
+          <% if (canFullEdit) { %>
+            <div class="collapse mt-2" id="editLink<%= link.id %>">
+              <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/update" method="POST">
+                <div class="row g-2">
+                  <div class="col-md-4">
+                    <label>Name</label>
+                    <input type="text" name="linkName" class="form-control" value="<%= link.linkName %>">
+                  </div>
+                  <div class="col-md-4">
+                    <label>URL</label>
+                    <input type="text" name="url" class="form-control" value="<%= link.url %>">
+                  </div>
+                  <div class="col-md-4">
+                    <label>Public?</label>
+                    <select name="isPublic" class="form-select">
+                      <option value="0" <%= link.isPublic ? '' : 'selected' %>>No</option>
+                      <option value="1" <%= link.isPublic ? 'selected' : '' %>>Yes</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mt-2">
+                  <label>Description</label>
+                  <textarea name="description" class="form-control"><%= link.description %></textarea>
+                </div>
+                <button class="btn btn-sm btn-success mt-2">Save</button>
+              </form>
+            </div>
+          <% } %>
+
+          <hr/>
+          <!-- Show all reviews for this link -->
+          <strong>All Reviews:</strong>
+          <% if (linkAllReviews.length === 0) { %>
+            <p>No reviews yet.</p>
+          <% } else { %>
+            <ul>
+              <% linkAllReviews.forEach(r => { %>
+                <li>
+                  <%= r.userEmail %>: rating=<%= r.rating %>, review="<%= r.review %>"
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+
+          <!-- My rating if logged in -->
+          <% if (userEmail) { %>
+            <div class="border p-2 mt-2">
+              <h6>Your Rating/Review</h6>
+              <% if (myReview) { %>
+                <p>Rating: <%= myReview.rating %></p>
+                <p>Review: <%= myReview.review %></p>
+                <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/unrate" method="POST" class="d-inline">
+                  <button class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove your rating?')">
+                    Remove Rating
+                  </button>
+                </form>
+              <% } else { %>
+                <p>You have not rated this link.</p>
+              <% } %>
+
+              <form action="/movie/<%= movieDetails.imdbID %>/links/<%= link.id %>/rate" method="POST">
+                <div class="row g-2">
+                  <div class="col-auto">
+                    <label>Rating</label>
+                    <input 
+                      type="number" 
+                      step="0.1"
+                      name="rating"
+                      class="form-control"
+                      value="<%= myReview ? myReview.rating : '' %>"
+                    >
+                  </div>
+                  <div class="col-auto">
+                    <label>Review</label>
+                    <input 
+                      type="text"
+                      name="review"
+                      class="form-control"
+                      value="<%= myReview ? myReview.review : '' %>"
+                    >
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-primary mt-2">Save Rating</button>
+              </form>
+            </div>
+          <% } %>
+        </li>
+      <% }) %>
+    </ul>
+  <% } else { %>
+    <p>No public links from other users.</p>
+  <% } %>
+
+<% } else { %>
+  <p>Movie not found.</p>
+<% } %>
+
+<%- include('partials/footer') %>

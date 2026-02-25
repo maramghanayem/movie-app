@@ -1,0 +1,45 @@
+<%- include('partials/header', { userEmail, userName, isAdmin }) %>
+
+<h1>Welcome to Our Movie App</h1>
+
+<!-- About Section -->
+<div class="mb-4">
+  <p>
+    This project lets you <strong>search for movies</strong> using the OMDB database
+    and <strong>view detailed information</strong> about each movie. 
+    You can also <strong>add movies to your favorites</strong>, 
+    <strong>create and share links</strong> (like streaming or trailer links), 
+    and <strong>rate or review</strong> links posted by others.
+  </p>
+  
+  <p>
+    Here are the main features:
+  </p>
+  <ul>
+    <li><strong>Register &amp; Login:</strong> Create an account or log in to manage your favorites and links.</li>
+    <li><strong>Movie Search:</strong> Type a title, see results, and click "Details" for more info (like Director, Actors, Plot).</li>
+    <li><strong>Favorites:</strong> Once logged in, you can add or remove movies from your personal favorites list.</li>
+    <li><strong>Links Management:</strong> For each movie you like, you can create links (e.g., streaming sites, YouTube trailers). These can be private or public.</li>
+    <li><strong>Ratings &amp; Reviews:</strong> If a link is public, <em>any user</em> can rate it and write a short review. The system calculates an average rating for each link.</li>
+    <li><strong>Public Links Page:</strong> Shows the highest-rated or most-clicked links for all movies. You can open them or add your own rating.</li>
+    <li><strong>Admin Page:</strong> If you are an admin user, you can also view and moderate the top-clicked links across the entire system.</li>
+    <li><strong>YouTube Trailer:</strong> On the movie details page, we fetch an official trailer link from YouTube and embed it for easy viewing.</li>
+  </ul>
+</div>
+
+<!-- Student Info -->
+<div class="mb-4">
+  <h3>Project By:</h3>
+  <p>
+    <strong>Maram</strong> Ghanayem <br>
+    
+  </p>
+</div>
+
+<!-- Register / Login Buttons -->
+<div>
+  <a href="/register" class="btn btn-primary me-2">Register</a>
+  <a href="/login" class="btn btn-success">Login</a>
+</div>
+
+<%- include('partials/footer') %>

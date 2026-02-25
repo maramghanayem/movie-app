@@ -1,0 +1,243 @@
+<%- include('partials/header', { userEmail, userName, isAdmin }) %>
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h2>Public Links</h2>
+  <!-- Example: a small form to choose perPage -->
+  <form method="GET" action="/publicLinks" class="d-flex">
+    <input type="hidden" name="sort" value="<%= sort %>">
+    <label class="me-2">Links per page:</label>
+    <select name="perPage" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+      <option value="5" <%= perPage == 5 ? 'selected' : '' %>>5</option>
+      <option value="10" <%= perPage == 10 ? 'selected' : '' %>>10</option>
+      <option value="15" <%= perPage == 15 ? 'selected' : '' %>>15</option>
+    </select>
+  </form>
+</div>
+
+<p class="mb-3">
+  Showing page <%= page %> of <%= totalPages %>, total <%= totalCount %> links.
+  <br>
+  Sorted by 
+  <a href="/publicLinks?sort=rating&perPage=<%= perPage %>" class="btn btn-sm <%= sort==='rating' ? 'btn-primary' : 'btn-outline-primary' %>">Avg Rating</a>
+  <a href="/publicLinks?sort=clicks&perPage=<%= perPage %>" class="btn btn-sm <%= sort==='clicks' ? 'btn-primary' : 'btn-outline-primary' %>">Clicks</a>
+</p>
+
+<% links.forEach(link => {
+     const reviews = linkReviewMap[link.id] || [];
+     const myReview = userReviewMap[link.id] || null;
+     const movieInfo = movieMap[link.movieId] || null;
+%>
+  <div class="card mb-3">
+    <div class="card-body">
+      <div class="row">
+        <!-- LEFT COLUMN: Movie & link info -->
+        <div class="col-md-6">
+          <!-- Movie info -->
+          <% if (movieInfo) { %>
+            <h5 class="card-title">
+              <%= movieInfo.Title %> (<%= movieInfo.Year %>)
+            </h5>
+            <% if (movieInfo.Poster && movieInfo.Poster !== 'N/A') { %>
+              <img 
+                src="<%= movieInfo.Poster %>" 
+                style="height: 100px;"
+                alt="Poster"
+                class="mb-2"
+              />
+            <% } %>
+          <% } else { %>
+            <h5 class="card-title">MovieID: <%= link.movieId %></h5>
+          <% } %>
+
+          <!-- Link info -->
+          <p>
+            <strong>Link Name:</strong> <%= link.linkName %> <br/>
+            <strong>URL:</strong> <%= link.url %> <br/>
+            <strong>Avg Rating:</strong> <%= link.avgRating ? link.avgRating.toFixed(1) : '0.0' %> <br/>
+            <strong>Clicks:</strong> <%= link.clicks %>
+          </p>
+
+          <!-- Open Link -->
+          <a 
+            href="/movie/<%= link.movieId %>/link/<%= link.id %>/click" 
+            class="btn btn-sm btn-primary me-2"
+          >
+            Open Link
+          </a>
+
+          <!-- Edit/Delete if owner or admin -->
+          <% if (userEmail && (userEmail === link.userEmail || isAdmin)) { %>
+            <button 
+              class="btn btn-sm btn-warning me-2"
+              data-bs-toggle="collapse"
+              data-bs-target="#editLink<%= link.id %>"
+            >
+              Edit Link
+            </button>
+            <form 
+              action="/movie/<%= link.movieId %>/links/<%= link.id %>/delete" 
+              method="POST" 
+              class="d-inline"
+            >
+              <button 
+                class="btn btn-sm btn-danger"
+                onclick="return confirm('Delete link?')"
+              >
+                Delete
+              </button>
+            </form>
+
+            <!-- Edit Link form -->
+            <div class="collapse mt-2" id="editLink<%= link.id %>">
+              <form action="/movie/<%= link.movieId %>/links/<%= link.id %>/update" method="POST">
+                <div class="row mb-2">
+                  <div class="col-md-6">
+                    <label>Link Name</label>
+                    <input type="text" name="linkName" class="form-control" value="<%= link.linkName %>">
+                  </div>
+                  <div class="col-md-6">
+                    <label>URL</label>
+                    <input type="text" name="url" class="form-control" value="<%= link.url %>">
+                  </div>
+                </div>
+                <div class="row mb-2">
+                  <div class="col-md-6">
+                    <label>Is Public?</label>
+                    <select name="isPublic" class="form-select">
+                      <option value="0" <%= link.isPublic ? '' : 'selected' %>>No</option>
+                      <option value="1" <%= link.isPublic ? 'selected' : '' %>>Yes</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label>Description</label>
+                  <textarea name="description" class="form-control"><%= link.description %></textarea>
+                </div>
+                <button class="btn btn-sm btn-success">Save</button>
+              </form>
+            </div>
+          <% } %>
+        </div> <!-- /col-md-6 -->
+
+        <!-- RIGHT COLUMN: Reviews and rating form -->
+        <div class="col-md-6 border-start">
+          <h6 class="mb-2">All Reviews ( <%= reviews.length %> )</h6>
+          <!-- Show all user reviews -->
+          <% if (reviews.length === 0) { %>
+            <p class="text-muted">No one has rated this link yet.</p>
+          <% } else { %>
+            <ul class="list-unstyled mb-2" style="max-height: 150px; overflow:auto;">
+              <% reviews.forEach(r => { %>
+                <li class="border-bottom mb-2 pb-1">
+                  <strong><%= r.userEmail %></strong><br/>
+                  rating = <%= r.rating %>, review = "<%= r.review %>"
+                </li>
+              <% }) %>
+            </ul>
+          <% } %>
+
+          <!-- If user logged in => rating form -->
+          <% if (userEmail) { %>
+            <div class="bg-light p-2">
+              <h6>Your Rating/Review</h6>
+              <% if (myReview) { %>
+                <p>
+                  <strong>Rating:</strong> <%= myReview.rating %><br/>
+                  <strong>Review:</strong> <%= myReview.review %>
+                </p>
+                <!-- Unrate -->
+                <form 
+                  method="POST" 
+                  action="/movie/<%= link.movieId %>/links/<%= link.id %>/unrate" 
+                  class="d-inline"
+                >
+                  <button 
+                    class="btn btn-sm btn-outline-danger"
+                    onclick="return confirm('Remove your rating?')"
+                  >
+                    Remove Rating
+                  </button>
+                </form>
+              <% } else { %>
+                <p class="text-muted">You have not rated this link yet.</p>
+              <% } %>
+
+              <!-- Rate or re-rate form -->
+              <form method="POST" action="/movie/<%= link.movieId %>/links/<%= link.id %>/rate">
+                <div class="row g-2 align-items-end">
+                  <div class="col-auto">
+                    <label class="form-label">Rating</label>
+                    <input 
+                      type="number" 
+                      step="0.1" 
+                      name="rating"
+                      class="form-control form-control-sm"
+                      value="<%= myReview ? myReview.rating : '' %>"
+                      placeholder="0-10"
+                    >
+                  </div>
+                  <div class="col-auto">
+                    <label class="form-label">Review</label>
+                    <input
+                      type="text"
+                      name="review"
+                      class="form-control form-control-sm"
+                      value="<%= myReview ? myReview.review : '' %>"
+                      placeholder="Short comment"
+                    >
+                  </div>
+                  <div class="col-auto">
+                    <button class="btn btn-sm btn-primary">Save</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          <% } %>
+        </div> <!-- /col-md-6 -->
+      </div> <!-- /row -->
+    </div> <!-- /card-body -->
+  </div> <!-- /card -->
+<% }) %>
+
+<!-- PAGINATION -->
+<% if (totalPages > 1) { 
+  // create pagination controls
+%>
+  <nav aria-label="Public Links Pagination">
+    <ul class="pagination">
+      <!-- Prev -->
+      <% if (page > 1) { %>
+        <li class="page-item">
+          <a class="page-link" href="/publicLinks?sort=<%= sort %>&perPage=<%= perPage %>&page=<%= page - 1 %>">
+            Previous
+          </a>
+        </li>
+      <% } %>
+
+      <!-- Page numbers -->
+      <% 
+        let maxPagesToShow = 5;
+        let startPage = Math.max(1, page - 2);
+        let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+      %>
+      <% for (let i = startPage; i <= endPage; i++) { %>
+        <li class="page-item <%= i === page ? 'active' : '' %>">
+          <a class="page-link" href="/publicLinks?sort=<%= sort %>&perPage=<%= perPage %>&page=<%= i %>">
+            <%= i %>
+          </a>
+        </li>
+      <% } %>
+
+      <!-- Next -->
+      <% if (page < totalPages) { %>
+        <li class="page-item">
+          <a class="page-link" href="/publicLinks?sort=<%= sort %>&perPage=<%= perPage %>&page=<%= page + 1 %>">
+            Next
+          </a>
+        </li>
+      <% } %>
+    </ul>
+  </nav>
+<% } %>
+
+<%- include('partials/footer') %>

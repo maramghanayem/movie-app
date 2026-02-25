@@ -1,0 +1,51 @@
+<%- include('partials/header', { userEmail, userName }) %>
+
+<h2>Admin - Top Clicked Links</h2>
+<p>Below are the 20 most-clicked links, public or private.</p>
+
+<table class="table">
+  <thead>
+    <tr>
+      <th>User</th>
+      <th>Movie</th>
+      <th>Link Name</th>
+      <th>Clicks</th>
+      <th>Public?</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% links.forEach(link => { %>
+      <tr>
+        <td><%= link.userEmail %></td>
+        <td>
+          <% if (movieMap[link.movieId]) { %>
+            <%= movieMap[link.movieId].Title %>
+          <% } else { %>
+            <%= link.movieId %>
+          <% } %>
+        </td>
+        <td><%= link.linkName %></td>
+        <td><%= link.clicks %></td>
+        <td><%= link.isPublic === 1 ? 'Yes' : 'No' %></td>
+        <td>
+          <% if (link.isPublic === 1) { %>
+            <form method="POST" action="/admin/deletePublicLink" style="display:inline;">
+              <input type="hidden" name="linkId" value="<%= link.id %>">
+              <button 
+                class="btn btn-sm btn-danger"
+                onclick="return confirm('Delete public link?')"
+              >
+                Delete
+              </button>
+            </form>
+          <% } else { %>
+            Private link (owner can remove)
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+
+<%- include('partials/footer') %>
